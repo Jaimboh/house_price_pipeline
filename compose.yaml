@@ -1,0 +1,52 @@
+x-model: &model
+  build:
+    context: .
+    target: model
+  volumes:
+    - experiment:/app/runtime
+  environment: &settings
+    PROJECT_ROOT: /app
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    MLFLOW_EXPERIMENT_NAME: house_price
+
+services:
+  mlflow:
+    <<: *model
+    command: mlflow server --host 0.0.0.0 --port 5000 --workers 1 --backend-store-uri sqlite:////app/runtime/mlflow.db --artifacts-destination /app/runtime/artifacts
+    ports:
+      - "127.0.0.1:${TRACKING_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  train:
+    build:
+      context: .
+      target: orchestration
+    volumes:
+      - experiment:/app/runtime
+    environment:
+      <<: *settings
+      AIRFLOW_HOME: /app/runtime/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /app/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      MODEL_PYTHON: /usr/local/bin/python
+      DATA_URL: ${DATA_URL:-https://archive.ics.uci.edu/static/public/477/real+estate+valuation+data+set.zip}
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    command: ["bash", "-ec", "/opt/airflow/bin/airflow db migrate && /opt/airflow/bin/airflow dags test house_price_pipeline && test -s /app/runtime/selected.json"]
+
+  api:
+    <<: *model
+    depends_on:
+      train:
+        condition: service_completed_successfully
+    command: python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:${PREDICTION_PORT:-8000}:8000"
+
+volumes:
+  experiment:

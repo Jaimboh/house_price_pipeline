@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!api/
+!api/*.py
+!training/
+!training/*.py
+!dags/
+!dags/*.py
