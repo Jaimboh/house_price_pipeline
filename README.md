@@ -53,3 +53,20 @@ Open http://127.0.0.1:8000/docs and expand POST /predict. Choose **Try it out**,
 ```
 
 For your recording, show the successful DAG tasks, compare the four validation errors in MLflow, open the winning run and then execute the Swagger request. Read the prediction with its unit and match the response run ID to MLflow.
+
+## Recorded experiment
+
+| Trees | Maximum depth | Validation MAE |
+|---:|---:|---:|
+| 300 | 10 | 4.996267 |
+| 100 | 10 | 5.034362 |
+| 300 | 5 | 5.320664 |
+| 100 | 5 | 5.357300 |
+
+The selected run was `671f78fdd506494f9ccfb6f40819495d`. Its held-out test MAE was 3.777974. The example property matched zero records and returned 40.534253 in units of 10,000 TWD per ping, approximately 405,343 TWD per ping. Future DAG executions generate new run IDs.
+
+Download the [assignment report](docs/assignment_report.docx) for the MLflow and Swagger screenshots. For the Airflow portion of your own video, show the six task states from the recorded local run:
+
+```bash
+~/.venvs/house_price_airflow/bin/airflow tasks states-for-dag-run house_price_pipeline 'manual__2026-12-09T08:57:54.237959+00:00'
+```
